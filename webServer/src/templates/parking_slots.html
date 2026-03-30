@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Tạo vị trí đỗ xe</h2>
+    <form method="post" class="mb-4" id="parkingForm">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-3">
+                <label class="form-label">Số hiệu slot</label>
+                <input name="slot_number" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Loại xe</label>
+                <select name="vehicle_type" class="form-select">
+                    <option value="car">Ô tô</option>
+                    <option value="motorbike">Xe máy</option>
+                </select>
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" name="action" value="register" class="btn btn-primary me-2">Tạo</button>
+                <!-- <button type="submit" name="action" value="delete" class="btn btn-danger">Xóa xe</button> -->
+            </div>
+        </div>
+    </form>
+    {% if message %}
+        <div class="alert alert-info">{{ message }}</div>
+    {% endif %}
+    <h2 class="mb-4">Danh sách vị trí đỗ xe</h2>
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped">
+            <thead class="table-light">
+                <tr>
+                    <th>Số hiệu slot</th>
+                    <th>Loại xe</th>
+                    <!-- <th>Trạng thái</th> -->
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in slots %}
+                <tr>
+                    <td>{{ s.slot_number }}</td>
+                    <td>{{ 'Ô tô' if s.vehicle_type == 'car' else 'Xe máy' }}</td>
+                    <!-- <td>{{ 'Trống' if s.is_available else 'Đã có xe' }}</td> -->
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Clear POST cache to prevent form resubmission on refresh
+    if (window.history.replaceState) {
+        window.history.replaceState(null, null, window.location.href);
+    }
+    
+    // Clear form inputs after page load (if form was submitted)
+    const form = document.getElementById('parkingForm');
+    if (form) {
+        form.reset();
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% block title %}Quản lý xe đăng ký{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Quản lý xe đăng ký</h2>
+    <form method="post" class="mb-4">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-3">
+                <label class="form-label">Chủ xe</label>
+                <input name="owner_name" class="form-control" required>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Biển số</label>
+                <input name="license_plate" class="form-control" required>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Loại xe</label>
+                <select name="vehicle_type" class="form-select">
+                    <option value="car">Ô tô</option>
+                    <option value="motorbike">Xe máy</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Mã thẻ (Card UID)</label>
+                <select name="card_uid" class="form-select">
+                    <option value="">--Chọn thẻ--</option>
+                    {% for c in available_cards %}
+                        <option value="{{ c.card_uid }}">{{ c.card_uid }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="submit" name="action" value="register" class="btn btn-primary">Đăng ký xe</button>
+            </div>
+        </div>
+    </form>
+    {% if message %}
+        <div class="alert alert-info">{{ message }}</div>
+    {% endif %}
+    <h4 class="mt-4">Danh sách xe đã đăng ký</h4>
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Chủ xe</th>
+                    <th>Biển số</th>
+                    <th>Loại xe</th>
+                    <th>Mã thẻ (Card UID)</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vehicles %}
+                <tr data-id="{{ v.id }}">
+                    <td>{{ loop.index }}</td>
+                    <td>{{ v.owner_name }}</td>
+                    <td><strong>{{ v.license_plate }}</strong></td>
+                    <td>{{ 'Ô tô' if v.vehicle_type == 'car' else 'Xe máy' }}</td>
+                    <td><code>{{ v.card_uid or 'Chưa gán' }}</code></td>
+                    <td>
+                        <button class="btn btn-sm btn-warning btn-edit" 
+                            data-id="{{ v.id }}"
+                            data-owner="{{ v.owner_name }}"
+                            data-plate="{{ v.license_plate }}"
+                            data-type="{{ v.vehicle_type }}"
+                            data-card="{{ v.card_uid or '' }}">
+                            <i class="bi bi-pencil"></i> Sửa
+                        </button>
+                        <button class="btn btn-sm btn-danger btn-delete" data-id="{{ v.id }}">
+                            <i class="bi bi-trash"></i> Xóa
+                        </button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal chỉnh sửa -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editModalLabel">Chỉnh sửa thông tin xe</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editForm">
+                    <input type="hidden" id="edit_id" name="id">
+                    <div class="mb-3">
+                        <label for="edit_owner" class="form-label">Chủ xe</label>
+                        <input type="text" class="form-control" id="edit_owner" name="owner_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_plate" class="form-label">Biển số</label>
+                        <input type="text" class="form-control" id="edit_plate" name="license_plate" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_type" class="form-label">Loại xe</label>
+                        <select class="form-select" id="edit_type" name="vehicle_type">
+                            <option value="car">Ô tô</option>
+                            <option value="motorbike">Xe máy</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_card" class="form-label">Mã thẻ (Card UID)</label>
+                        <select class="form-select" id="edit_card" name="card_uid">
+                            <option value="">--Không gán thẻ--</option>
+                            {% for c in available_cards %}
+                                <option value="{{ c.card_uid }}">{{ c.card_uid }}</option>
+                            {% endfor %}
+                            {% for v in vehicles %}
+                                {% if v.card_uid %}
+                                <option value="{{ v.card_uid }}" data-vehicle-id="{{ v.id }}">{{ v.card_uid }} (đang dùng)</option>
+                                {% endif %}
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Để trống nếu không muốn gán thẻ.</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" id="saveEdit">Lưu thay đổi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận xóa -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">Xác nhận xóa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Bạn có chắc chắn muốn xóa xe này không?</p>
+                <input type="hidden" id="delete_id">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">Xóa</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Clear POST cache to prevent form resubmission on refresh
+    if (window.history.replaceState) {
+        window.history.replaceState(null, null, window.location.href);
+    }
+    
+    // Clear form inputs after page load (if form was submitted)
+    const form = document.querySelector('form[method="post"]');
+    if (form) {
+        form.reset();
+    }
+
+    const editModal = new bootstrap.Modal(document.getElementById('editModal'));
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    const editCardSelect = document.getElementById('edit_card');
+
+    document.querySelectorAll('.btn-edit').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const vehicleId = this.dataset.id;
+            const cardId = this.dataset.card;
+            
+            document.getElementById('edit_id').value = vehicleId;
+            document.getElementById('edit_owner').value = this.dataset.owner;
+            document.getElementById('edit_plate').value = this.dataset.plate;
+            document.getElementById('edit_type').value = this.dataset.type;
+            
+            // Reset và ẩn tất cả option của xe khác, hiển thị option của xe hiện tại
+            Array.from(editCardSelect.options).forEach(opt => {
+                const optVehicleId = opt.dataset.vehicleId;
+                if (optVehicleId && optVehicleId !== vehicleId) {
+                    opt.style.display = 'none';
+                } else {
+                    opt.style.display = '';
+                }
+            });
+            
+            // Set giá trị card_id hiện tại
+            if (cardId) {
+                editCardSelect.value = cardId;
+            } else {
+                editCardSelect.value = '';
+            }
+            
+            // Reset validation state
+            editCardSelect.classList.remove('is-invalid');
+            
+            editModal.show();
+        });
+    });
+
+    document.querySelectorAll('.btn-delete').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.getElementById('delete_id').value = this.dataset.id;
+            deleteModal.show();
+        });
+    });
+
+    document.getElementById('saveEdit').addEventListener('click', function() {
+        const cardValue = editCardSelect.value;
+        
+        const data = {
+            id: parseInt(document.getElementById('edit_id').value),
+            owner_name: document.getElementById('edit_owner').value,
+            license_plate: document.getElementById('edit_plate').value,
+            vehicle_type: document.getElementById('edit_type').value,
+            card_uid: cardValue || null
+        };
+
+        fetch('/api/vehicles/get', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(res => res.json())
+        .then(result => {
+            if (result.error) {
+                alert('Lỗi: ' + result.error);
+            } else {
+                alert('Cập nhật thành công!');
+                location.reload();
+            }
+        })
+        .catch(err => alert('Lỗi kết nối: ' + err));
+    });
+
+    document.getElementById('confirmDelete').addEventListener('click', function() {
+        const id = parseInt(document.getElementById('delete_id').value);
+
+        fetch('/api/vehicles/get', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id })
+        })
+        .then(res => res.json())
+        .then(result => {
+            if (result.error) {
+                alert('Lỗi: ' + result.error);
+            } else {
+                alert('Xóa thành công!');
+                location.reload();
+            }
+        })
+        .catch(err => alert('Lỗi kết nối: ' + err));
+    });
+});
+</script>
+{% endblock %}

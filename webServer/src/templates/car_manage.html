@@ -1,0 +1,235 @@
+{% extends 'base.html' %}
+{% block title %}Quản lý thẻ gửi xe{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Quản lý thẻ gửi xe</h2>
+    <form method="post" class="mb-4">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-4">
+                <label class="form-label">Mã thẻ (card_uid)</label>
+                <input name="card_uid" class="form-control" required>
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">Tạo thẻ</button>
+            </div>
+        </div>
+    </form>
+    {% if message %}
+        <div class="alert alert-info">{{ message }}</div>
+    {% endif %}
+    <div class="alert alert-noti" style="display: none;"></div>
+    <span style="color: red;">Với xe vãng lai, chỉ cần nhập mã thẻ vào hệ thống.</span>
+    <span style="color: red;">Theo quy định, mã thẻ vãng lai có định dạng:</span>
+    <br>
+    <span style="color: red;">MVL-HHMMSS: Xe vãng lai máy</span><br>
+    <span style="color: red;">CML-HHMMSS: Xe vãng lai ô tô</span>
+    <br>
+    <h4 class="mt-4">Danh sách thẻ đã tạo</h4>
+    <div class="table-responsive">
+        <table class="table table-bordered table-striped">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Mã thẻ (Card UID)</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in cards %}
+                <tr data-uid="{{ c.card_uid }}">
+                    <td>{{ loop.index }}</td>
+                    <td><code>{{ c.card_uid }}</code></td>
+                    <td>
+                        {% if c.type == 'resident' %}
+                            <span class="badge bg-primary">Cư dân</span>
+                        {% else %}
+                            <span class="badge bg-info">Vãng lai</span>
+                        {% endif %}
+                        {% if c.status == 'active' %}
+                        <span class="badge bg-success">Hoạt động</span>
+                        {% elif c.status == 'blocked' %}
+                        <span class="badge bg-danger">Đã khóa</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Mất</span>
+                        {% endif %}
+                        {% if c.is_registered %}
+                            <span class="badge bg-info">Đã đăng ký</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if c.is_used %}
+                            <span class="badge bg-success">Đang sử dụng</span>
+                        {% else %}
+                            <button class="btn btn-sm btn-warning btn-edit" 
+                                data-uid="{{ c.card_uid }}"
+                                data-status="{{ c.status }}">
+                                <i class="bi bi-pencil"></i> Sửa
+                            </button>
+                            <button class="btn btn-sm btn-danger btn-delete" data-uid="{{ c.card_uid }}">
+                                <i class="bi bi-trash"></i> Xóa
+                            </button>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal chỉnh sửa -->
+<div class="modal fade" id="editModal" tabindex="-1" aria-labelledby="editModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editModalLabel">Chỉnh sửa thông tin thẻ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editForm">
+                    <input type="hidden" id="edit_uid" name="card_uid">
+                    <div class="mb-3">
+                        <label class="form-label">Mã thẻ hiện tại</label>
+                        <input type="text" class="form-control" id="display_uid" disabled>
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_new_uid" class="form-label">Mã thẻ mới (để trống nếu không đổi)</label>
+                        <input type="text" class="form-control" id="edit_new_uid" name="new_card_uid" placeholder="Nhập mã mới nếu muốn đổi">
+                    </div>
+                    <div class="mb-3">
+                        <label for="edit_status" class="form-label">Trạng thái</label>
+                        <select class="form-select" id="edit_status" name="status">
+                            <option value="active">Hoạt động</option>
+                            <option value="blocked">Đã khóa</option>
+                            <option value="lost">Mất thẻ</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-primary" id="saveEdit">Lưu thay đổi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal xác nhận xóa -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">Xác nhận xóa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Bạn có chắc chắn muốn xóa thẻ <strong id="delete_display_uid"></strong> không?</p>
+                <p class="text-danger"><small>Lưu ý: Thẻ đang được sử dụng bởi xe đăng ký sẽ không thể xóa.</small></p>
+                <input type="hidden" id="delete_uid">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                <button type="button" class="btn btn-danger" id="confirmDelete">Xóa</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Clear POST cache to prevent form resubmission on refresh
+    if (window.history.replaceState) {
+        window.history.replaceState(null, null, window.location.href);
+    }
+    
+    // Clear form inputs after page load (if form was submitted)
+    const form = document.querySelector('form[method="post"]');
+    if (form) {
+        form.reset();
+    }
+
+    const editModal = new bootstrap.Modal(document.getElementById('editModal'));
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+
+    document.querySelectorAll('.btn-edit').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const cardUid = this.dataset.uid;
+            document.getElementById('edit_uid').value = cardUid;
+            document.getElementById('display_uid').value = cardUid;
+            document.getElementById('edit_new_uid').value = '';
+            document.getElementById('edit_status').value = this.dataset.status;
+            editModal.show();
+        });
+    });
+
+    document.querySelectorAll('.btn-delete').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const cardUid = this.dataset.uid;
+            document.getElementById('delete_uid').value = cardUid;
+            document.getElementById('delete_display_uid').textContent = cardUid;
+            deleteModal.show();
+        });
+    });
+
+    document.getElementById('saveEdit').addEventListener('click', function() {
+        const cardUid = document.getElementById('edit_uid').value.trim();
+        const newCardUid = document.getElementById('edit_new_uid').value.trim();
+        
+        const data = {
+            card_uid: cardUid,
+            status: document.getElementById('edit_status').value
+        };
+        
+        if (newCardUid) {
+            data.new_card_uid = newCardUid;
+        }
+
+        fetch('/api/vehicles/cards', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(res => res.json())
+        .then(result => {
+            if (result.error) {
+                alert('Lỗi: ' + result.error);
+            } else {
+                alert('Cập nhật thành công!');
+                location.reload();
+            }
+        })
+        .catch(err => alert('Lỗi kết nối: ' + err));
+    });
+
+    document.getElementById('confirmDelete').addEventListener('click', function() {
+        const cardUid = document.getElementById('delete_uid').value;
+
+        fetch('/api/vehicles/cards', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ card_uid: cardUid })
+        })
+        .then(res => res.json())
+        .then(result => {
+            if (result.error) {
+                alert('Lỗi: ' + result.error);
+            } else {
+                $('.alert.alert-noti').html('<div class="alert alert-success">Xóa thẻ thành công!</div>').show();
+                //location.reload();
+                // Xóa dòng thẻ vừa xóa khỏi bảng mà không cần reload
+                const row = document.querySelector(`tr[data-uid="${cardUid}"]`);
+                if (row) {
+                    row.remove();
+                }
+                $('#deleteModal').modal('hide');
+                setTimeout(() => {
+                    $('.alert.alert-noti').hide();
+                }, 3000);
+            }
+        })
+        .catch(err => alert('Lỗi kết nối: ' + err));
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,4 @@
+src/newsapp/migrations/*
+
+/__pycache__/
+*.pyc

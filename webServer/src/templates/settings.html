@@ -1,0 +1,322 @@
+{% extends 'base.html' %}
+{% block title %}Cài đặt bãi xe{% endblock %}
+{% block head %}
+<style>
+    .settings-card {
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        margin-bottom: 20px;
+    }
+    .settings-card .card-header {
+        font-weight: bold;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px 10px 0 0;
+    }
+    .settings-card .card-header i {
+        margin-right: 8px;
+    }
+    .form-label {
+        font-weight: 500;
+        color: #495057;
+    }
+    .input-group-text {
+        min-width: 60px;
+        justify-content: center;
+    }
+    .btn-save {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border: none;
+        padding: 10px 30px;
+    }
+    .btn-save:hover {
+        background: linear-gradient(135deg, #5a6fd6 0%, #6a4190 100%);
+    }
+    .guest-card-badge {
+        font-size: 0.9em;
+    }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-cogs"></i> Cài đặt Bãi xe Thông minh</h2>
+        <!--<button class="btn btn-success" onclick="initSettings()">
+            <i class="fas fa-sync"></i> Khởi tạo mặc định
+        </button> -->
+    </div>
+    
+    {% if message %}
+        <div class="alert alert-{{ 'success' if 'thành công' in message.lower() else 'info' }} alert-dismissible fade show">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    {% endif %}
+
+    <form method="post" id="settingsForm">
+        <div class="row">
+            <!-- Thông tin bãi xe -->
+            <div class="col-md-6">
+                <div class="card settings-card">
+                    <div class="card-header">
+                        <i class="fas fa-building"></i> Thông tin Bãi xe
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label class="form-label">Tên bãi xe</label>
+                            <input type="text" class="form-control" name="parking_name" 
+                                   value="{{ settings.get('parking_name', {}).get('value', '') }}">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Địa chỉ</label>
+                            <input type="text" class="form-control" name="parking_address"
+                                   value="{{ settings.get('parking_address', {}).get('value', '') }}">
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Số điện thoại</label>
+                                <input type="text" class="form-control" name="parking_phone"
+                                       value="{{ settings.get('parking_phone', {}).get('value', '') }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" class="form-control" name="parking_email"
+                                       value="{{ settings.get('parking_email', {}).get('value', '') }}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thời gian hoạt động -->
+                <!-- <div class="card settings-card">
+                    <div class="card-header">
+                        <i class="fas fa-clock"></i> Thời gian hoạt động
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Giờ mở cửa</label>
+                                <input type="time" class="form-control" name="open_time"
+                                       value="{{ settings.get('open_time', {}).get('value', '06:00') }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Giờ đóng cửa</label>
+                                <input type="time" class="form-control" name="close_time"
+                                       value="{{ settings.get('close_time', {}).get('value', '22:00') }}">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Bắt đầu tính phí đêm</label>
+                                <input type="time" class="form-control" name="night_start"
+                                       value="{{ settings.get('night_start', {}).get('value', '22:00') }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Kết thúc tính phí đêm</label>
+                                <input type="time" class="form-control" name="night_end"
+                                       value="{{ settings.get('night_end', {}).get('value', '06:00') }}">
+                            </div>
+                        </div>
+                    </div>
+                </div> -->
+
+                <!-- Sức chứa -->
+                <!-- <div class="card settings-card">
+                    <div class="card-header">
+                        <i class="fas fa-warehouse"></i> Sức chứa & Tùy chọn
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Sức chứa xe máy tối đa</label>
+                                <input type="number" class="form-control" name="max_capacity_motorbike"
+                                       value="{{ settings.get('max_capacity_motorbike', {}).get('value', 100) }}">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Sức chứa ô tô tối đa</label>
+                                <input type="number" class="form-control" name="max_capacity_car"
+                                       value="{{ settings.get('max_capacity_car', {}).get('value', 50) }}">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" name="allow_guest_vehicles" id="allow_guest"
+                                       {% if settings.get('allow_guest_vehicles', {}).get('value', 'true') in [True, 'true', '1'] %}checked{% endif %}>
+                                <label class="form-check-label" for="allow_guest">Cho phép xe vãng lai</label>
+                            </div>
+                        </div>
+                    </div>
+                </div> -->
+            </div>
+
+            <!-- Bảng phí -->
+            <div class="col-md-6">
+                <div class="card settings-card">
+                    <div class="card-header">
+                        <i class="fas fa-money-bill-wave"></i> Bảng phí gửi xe (VNĐ)
+                    </div>
+                    <div class="card-body">
+                        <h6 class="text-muted mb-3"><i class="fas fa-motorcycle"></i> Xe máy</h6>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Phí/lượt</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" name="fee_motorbike"
+                                           value="{{ settings.get('fee_motorbike', {}).get('value', 5000) }}">
+                                    <span class="input-group-text">đ</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Phí qua đêm</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" name="fee_motorbike_night"
+                                           value="{{ settings.get('fee_motorbike_night', {}).get('value', 10000) }}">
+                                    <span class="input-group-text">đ</span>
+                                </div>
+                            </div>
+                            <!-- <div class="col-md-4">
+                                <label class="form-label">Phí tháng</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" name="fee_motorbike_monthly"
+                                           value="{{ settings.get('fee_motorbike_monthly', {}).get('value', 100000) }}">
+                                    <span class="input-group-text">đ</span>
+                                </div>
+                            </div> -->
+                        </div>
+
+                        <hr>
+                        <h6 class="text-muted mb-3"><i class="fas fa-car"></i> Ô tô</h6>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label">Phí/lượt</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" name="fee_car"
+                                           value="{{ settings.get('fee_car', {}).get('value', 10000) }}">
+                                    <span class="input-group-text">đ</span>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Phí qua đêm</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" name="fee_car_night"
+                                           value="{{ settings.get('fee_car_night', {}).get('value', 20000) }}">
+                                    <span class="input-group-text">đ</span>
+                                </div>
+                            </div>
+                            <!-- <div class="col-md-4">
+                                <label class="form-label">Phí tháng</label>
+                                <div class="input-group">
+                                    <input type="number" class="form-control" name="fee_car_monthly"
+                                           value="{{ settings.get('fee_car_monthly', {}).get('value', 500000) }}">
+                                    <span class="input-group-text">đ</span>
+                                </div>
+                            </div> -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cảnh báo -->
+                <!-- <div class="card settings-card">
+                    <div class="card-header">
+                        <i class="fas fa-exclamation-triangle"></i> Ngưỡng cảnh báo
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Nhiệt độ cao (°C)</label>
+                                <input type="number" class="form-control" name="warning_temp_high"
+                                       value="{{ settings.get('warning_temp_high', {}).get('value', 60) }}">
+                                <small class="text-muted">Cảnh báo khi nhiệt độ vượt ngưỡng</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Nhiệt độ thấp (°C)</label>
+                                <input type="number" class="form-control" name="warning_temp_low"
+                                       value="{{ settings.get('warning_temp_low', {}).get('value', 5) }}">
+                                <small class="text-muted">Cảnh báo khi nhiệt độ dưới ngưỡng</small>
+                            </div>
+                        </div>
+                    </div>
+                </div> -->
+
+                <!-- Thẻ vãng lai -->
+                <!-- <div class="card settings-card">
+                    <div class="card-header">
+                        <i class="fas fa-id-card"></i> Thẻ xe vãng lai
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <span class="badge bg-primary guest-card-badge">
+                                    <i class="fas fa-motorcycle"></i> Xe máy (MVL): {{ guest_cards_moto }} thẻ
+                                </span>
+                            </div>
+                            <div class="col-6">
+                                <span class="badge bg-success guest-card-badge">
+                                    <i class="fas fa-car"></i> Ô tô (CML): {{ guest_cards_car }} thẻ
+                                </span>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Số thẻ MVL cần tạo</label>
+                                <input type="number" class="form-control" id="num_moto_cards" value="10" min="1" max="50">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Số thẻ CML cần tạo</label>
+                                <input type="number" class="form-control" id="num_car_cards" value="5" min="1" max="50">
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-primary w-100" onclick="initGuestCards()">
+                            <i class="fas fa-plus-circle"></i> Khởi tạo thẻ vãng lai
+                        </button>
+                    </div>
+                </div> -->
+            </div>
+        </div>
+
+        <div class="text-center mt-4 mb-5">
+            <button type="submit" name="action" value="save" class="btn btn-primary btn-save btn-lg">
+                <i class="fas fa-save"></i> Lưu cài đặt
+            </button>
+        </div>
+    </form>
+</div>
+
+<script>
+// Clear POST cache to prevent form resubmission on refresh
+document.addEventListener('DOMContentLoaded', function() {
+    if (window.history.replaceState) {
+        window.history.replaceState(null, null, window.location.href);
+    }
+});
+
+function initSettings() {
+    if (confirm('Khởi tạo lại tất cả cài đặt về mặc định?')) {
+        fetch('/api/settings', { method: 'POST' })
+            .then(res => res.json())
+            .then(data => {
+                alert(data.message || 'Đã khởi tạo cài đặt mặc định');
+                location.reload();
+            })
+            .catch(err => alert('Lỗi: ' + err));
+    }
+}
+
+function initGuestCards() {
+    const numMoto = document.getElementById('num_moto_cards').value;
+    const numCar = document.getElementById('num_car_cards').value;
+    
+    fetch('/api/vehicles/guest_cards', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ num_motorbike: parseInt(numMoto), num_car: parseInt(numCar) })
+    })
+    .then(res => res.json())
+    .then(data => {
+        alert(data.message || 'Đã khởi tạo thẻ vãng lai');
+        location.reload();
+    })
+    .catch(err => alert('Lỗi: ' + err));
+}
+</script>
+{% endblock %}

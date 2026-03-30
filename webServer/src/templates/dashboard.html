@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Bãi Giữ Xe Thông Minh - Dashboard</h2>
+    
+    <!-- Thống kê tổng quan -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h5>Tổng xe đăng ký</h5>
+                    <h2>{{ vehicles|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h5>Chỗ trống</h5>
+                    <h2>{{ slots|selectattr('is_available')|list|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body text-center">
+                    <h5>Đang gửi</h5>
+                    <h2>{{ records|selectattr('exit_time', 'none')|list|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h5>Tổng slot</h5>
+                    <h2>{{ slots|length }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thống kê doanh thu -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-dark text-white">
+                <div class="card-body text-center">
+                    <h5><i class="bi bi-currency-dollar"></i> Tổng doanh thu</h5>
+                    <h2>{{ '{:,.0f}'.format(total_revenue) }} VNĐ</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-secondary text-white">
+                <div class="card-body text-center">
+                    <h5><i class="bi bi-box-arrow-in-right"></i> Tổng lượt vào</h5>
+                    <h2>{{ total_entries }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-secondary text-white">
+                <div class="card-body text-center">
+                    <h5><i class="bi bi-box-arrow-right"></i> Tổng lượt ra</h5>
+                    <h2>{{ total_exits }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thống kê theo ngày -->
+    <h4><i class="bi bi-calendar-check"></i> Thống Kê Theo Ngày</h4>
+    <div class="table-responsive mb-4">
+        <table class="table table-bordered table-striped table-hover">
+            <thead class="table-dark">
+                <tr>
+                    <th>Ngày</th>
+                    <th class="text-center">Lượt vào</th>
+                    <th class="text-center">Lượt ra</th>
+                    <th class="text-center">Ô tô</th>
+                    <th class="text-center">Xe máy</th>
+                    <th class="text-end">Doanh thu (VNĐ)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for stat in daily_stats %}
+                <tr>
+                    <td><strong>{{ stat.date }}</strong></td>
+                    <td class="text-center"><span class="badge bg-primary">{{ stat.entries }}</span></td>
+                    <td class="text-center"><span class="badge bg-success">{{ stat.exits }}</span></td>
+                    <td class="text-center"><span class="badge bg-info">{{ stat.car_count }}</span></td>
+                    <td class="text-center"><span class="badge bg-warning text-dark">{{ stat.moto_count }}</span></td>
+                    <td class="text-end"><strong>{{ '{:,.0f}'.format(stat.total_fee) }}</strong></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted">Chưa có dữ liệu</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h4>Xe Đã Đăng Ký</h4>
+    <div class="table-responsive mb-4">
+        <table class="table table-bordered table-striped">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Chủ xe</th>
+                    <th>Biển số</th>
+                    <th>Loại xe</th>
+                    <th>Mã thẻ (Card UID)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in vehicles %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ v.owner_name }}</td>
+                    <td><strong>{{ v.license_plate }}</strong></td>
+                    <td>{{ 'Ô tô' if v.vehicle_type == 'car' else 'Xe máy' }}</td>
+                    <td><code>{{ v.card_uid or 'Chưa gán thẻ' }}</code></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <h4>Lịch Sử Gửi Xe</h4>
+    <div class="table-responsive mb-4">
+        <table class="table table-bordered table-striped">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Mã thẻ</th>
+                    <th>Biển số</th>
+                    <!-- <th>Slot</th> -->
+                    <th>Giờ vào</th>
+                    <th>Giờ ra</th>
+                    <th>Phí (VNĐ)</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in records %}
+                <tr class="{{ 'table-warning' if not r.exit_time else '' }}">
+                    <td>{{ loop.index }}</td>
+                    <td><code>{{ r.card_uid }}</code></td>
+                    <td><strong>{{ r.license_plate }}</strong></td>
+                    <!-- <td>{{ r.slot_id }}</td> -->
+                    <td>{{ r.entry_time.strftime('%d/%m/%Y %H:%M') if r.entry_time else '' }}</td>
+                    <td>{{ r.exit_time.strftime('%d/%m/%Y %H:%M') if r.exit_time else '-' }}</td>
+                    <td>{{ '{:,.0f}'.format(r.total_fee|float) if r.total_fee else '0' }}</td>
+                    <td>
+                        {% if r.exit_time %}
+                        <span class="badge bg-success">Đã ra</span>
+                        {% else %}
+                        <span class="badge bg-warning text-dark">Đang gửi</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- <h4>Trạng Thái Chỗ Đỗ</h4> -->
+    <!-- <div class="table-responsive">
+        <table class="table table-bordered table-striped">
+            <thead class="table-light">
+                <tr>
+                    <th>#</th>
+                    <th>Số hiệu slot</th>
+                    <th>Loại xe</th>
+                    <th>Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in slots %}
+                <tr class="{{ 'table-success' if s.is_available else 'table-danger' }}">
+                    <td>{{ loop.index }}</td>
+                    <td><strong>{{ s.slot_number }}</strong></td>
+                    <td>{{ 'Ô tô' if s.vehicle_type == 'car' else 'Xe máy' }}</td>
+                    <td>
+                        {% if s.is_available %}
+                        <span class="badge bg-success">Trống</span>
+                        {% else %}
+                        <span class="badge bg-danger">Đã có xe</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div> -->
+</div>
+{% endblock %}
