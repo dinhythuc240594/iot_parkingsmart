@@ -90,6 +90,20 @@ class htmlDashboard(BaseView):
                                total_exits=total_exits)
 
 
+class htmlHistory(BaseView):
+    
+    def get(self):
+        
+        q = self.db_session.query(protuesDB.ParkingRecord).order_by(protuesDB.ParkingRecord.entry_time.desc())
+        q = q.offset(1).limit(25)
+        records = q.all()
+        
+        self.db_session.close()
+        return render_template('history.html', 
+                               records=records, 
+                               )
+
+
 class htmlRegister(BaseView):
 
     def get(self):
@@ -374,6 +388,7 @@ class htmlSettings(BaseView):
 
 gadget_bp.add_url_rule('/', 'htmlDashboard', htmlDashboard.as_view('htmlDashboard'))
 gadget_bp.add_url_rule('/dashboard', 'htmlDashboard1', htmlDashboard.as_view('htmlDashboard1'))
+gadget_bp.add_url_rule('/history', 'htmlHistory', htmlHistory.as_view('htmlHistory'))
 gadget_bp.add_url_rule('/register', 'htmlRegister', htmlRegister.as_view('htmlRegister'))
 gadget_bp.add_url_rule('/cards', 'htmlCardsManage', htmlCardsManage.as_view('htmlCardsManage'))
 gadget_bp.add_url_rule('/slots', 'htmlParkingSlots', htmlParkingSlots.as_view('htmlParkingSlots'))
