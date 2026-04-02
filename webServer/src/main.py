@@ -5,6 +5,7 @@ import re
 from database import init_db, get_session
 from api import api_bp
 from gadget import gadget_bp
+from admin import admin_bp
 
 
 ############################################
@@ -26,6 +27,7 @@ def create_app():
 
     app.register_blueprint(api_bp)
     app.register_blueprint(gadget_bp)
+    app.register_blueprint(admin_bp)
 
     # Debug: Log mọi request
     @app.before_request

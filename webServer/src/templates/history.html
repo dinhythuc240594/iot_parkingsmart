@@ -1,43 +1,12 @@
 {% extends 'base.html' %}
 {% block title %}Lịch Sử Gửi Xe{% endblock %}
+{% block head %}
+    <script src="{{ url_for('static', filename='frontend/js/car_history.js') }}"></script>
+{% endblock %}
 {% block content %}
 <div class="container mt-4">
     <h4>Lịch Sử Gửi Xe</h4>
-    <div class="table-responsive mb-4">
-        <table class="table table-bordered table-striped">
-            <thead class="table-light">
-                <tr>
-                    <th>#</th>
-                    <th>Mã thẻ</th>
-                    <th>Biển số</th>
-                    <!-- <th>Slot</th> -->
-                    <th>Giờ vào</th>
-                    <th>Giờ ra</th>
-                    <th>Phí (VNĐ)</th>
-                    <th>Trạng thái</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for r in records %}
-                <tr class="{{ 'table-warning' if not r.exit_time else '' }}">
-                    <td>{{ loop.index }}</td>
-                    <td><code>{{ r.card_uid }}</code></td>
-                    <td><strong>{{ r.license_plate }}</strong></td>
-                    <!-- <td>{{ r.slot_id }}</td> -->
-                    <td>{{ r.entry_time.strftime('%d/%m/%Y %H:%M') if r.entry_time else '' }}</td>
-                    <td>{{ r.exit_time.strftime('%d/%m/%Y %H:%M') if r.exit_time else '-' }}</td>
-                    <td>{{ '{:,.0f}'.format(r.total_fee|float) if r.total_fee else '0' }}</td>
-                    <td>
-                        {% if r.exit_time %}
-                        <span class="badge bg-success">Đã ra</span>
-                        {% else %}
-                        <span class="badge bg-warning text-dark">Đang gửi</span>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div id="history-container" class="table-responsive mb-4">
     </div>
 </div>
 {% endblock %}
